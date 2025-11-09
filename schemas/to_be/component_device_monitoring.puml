@@ -1,0 +1,23 @@
+@startuml
+!include ../common/C4_Component.puml
+
+title Диаграмма компонентов микросервиса мониторинга устройств
+
+Container_Boundary(deviceMonitoring, "Device Monitoring Service") {
+
+  Component(telemetryAPI, "Telemetry API", "REST", "Выдаёт историю и текущие данные")
+  Component(telemetryIngest, "Telemetry Ingest", "Component", "Принимает входящую телеметрию")
+  Component(telemetryStore, "Telemetry Store", "Component", "Хранение time-series данных")
+}
+
+System_Ext(tsdb, "Time-Series DB", "Timescale", "Хранение телеметрии")
+System_Ext(mqtt, "MQTT Broker", "MQTT", "Связь с устройствами")
+System_Ext(device, "IoT Devices", "Датчики и устройства", "Публикуют данные")
+
+Rel(device, mqtt, "Публикует телеметрию")
+Rel(mqtt, telemetryIngest, "Телеметрия от устройств", "MQTT")
+Rel(telemetryIngest, telemetryStore, "Сохраняет данные")
+Rel(telemetryStore, tsdb, "Запись данных")
+
+Rel(telemetryAPI, telemetryStore, "Читает данные для API/UI")
+@enduml

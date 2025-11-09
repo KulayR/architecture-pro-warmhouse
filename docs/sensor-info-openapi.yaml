@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: Sensor Info Service
+  version: 1.0.0
+  description: |
+    Микросервис для получения информации о сенсорах умного дома.
+
+    Предоставляет методы для проверки состояния сервиса и получения данных о сенсорах.
+servers:
+  - url: http://localhost:8082
+
+tags:
+  - name: Health
+    description: Проверка состояния сервиса.
+  - name: Sensors
+    description: Получение информации о сенсорах.
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Проверка состояния сервиса
+      description: Проверяет, работает ли Sensor Info Service.
+      responses:
+        "200":
+          description: Сервис работает
+          content:
+            application/json:
+              example:
+                status: ok
+                service: sensor-info
+
+  /sensors:
+    get:
+      tags:
+        - Sensors
+      summary: Получение списка всех сенсоров
+      description: Возвращает список всех зарегистрированных сенсоров.
+      responses:
+        "200":
+          description: Список сенсоров
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SensorResponse'
+              example:
+                - id: 1
+                  name: Living Room Temperature
+                  type: temperature
+                  location: Living Room
+                  unit: °C
+                  value: 23.1
+                  status: active
+                - id: 2
+                  name: Kitchen Humidity
+                  type: humidity
+                  location: Kitchen
+                  unit: "%"
+                  value: 45
+                  status: active
+
+  /sensors/{sensor_id}:
+    get:
+      tags:
+        - Sensors
+      summary: Получение информации о сенсоре по ID
+      description: Возвращает полную информацию о сенсоре по его идентификатору.
+      parameters:
+        - name: sensor_id
+          in: path
+          required: true
+          description: Уникальный идентификатор сенсора
+          schema:
+            type: integer
+            example: 1
+      responses:
+        "200":
+          description: Информация о сенсоре
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorResponse'
+              example:
+                id: 1
+                name: Living Room Temperature
+                type: temperature
+                location: Living Room
+                unit: °C
+                value: 23.1
+                status: active
+        "404":
+          description: Сенсор не найден
+          content:
+            application/json:
+              example:
+                detail: Sensor not found
+
+components:
+  schemas:
+    SensorResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Living Room Temperature
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Living Room
+        unit:
+          type: string
+          example: °C
+        value:
+          type: number
+          example: 23.1
+        status:
+          type: string
+          example: active

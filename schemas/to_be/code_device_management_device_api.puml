@@ -1,0 +1,143 @@
+@startuml
+
+top to bottom direction
+
+!include ../common/C4_Component.puml
+
+title Диаграмма кода Device Management - Device API
+
+package "API Layer (FastAPI)" {
+    class DeviceRouter {
+        +create_device(request: DeviceCreateRequest)
+        +update_device(device_id: str, request: DeviceUpdateRequest)
+        +send_command(device_id: str, request: DeviceCommandRequest)
+        +get_command_history(device_id: str, request: DeviceCommandHistoryRequest) : List[DeviceCommandHistoryResponse]
+        +get_device(device_id: str) : DeviceResponse
+        +delete_device(device_id: str)
+        +list_devices(home_id: str) : List[DeviceResponse]
+    }
+
+    class DeviceCreateRequest {
+        +name: str
+        +type: str
+        +serial_number: str
+        +home_id: str
+        +capabilities: List[str]
+    }
+
+    class DeviceUpdateRequest {
+        +name: Optional[str]
+        +capabilities: Optional[List[str]]
+    }
+
+    class DeviceCommandRequest {
+        +command: str
+        +params: dict
+    }
+
+    class DeviceCommandHistoryRequest {
+        +limit: int
+        +since: datetime
+    }
+
+    class DeviceResponse {
+        +id: str
+        +name: str
+        +type: str
+        +serial_number: str
+        +home_id: str
+        +state: dict
+        +capabilities: List[str]
+    }
+
+    class DeviceCommandHistoryResponse {
+        +command_id: str
+        +device_id: str
+        +command: dict
+        +status: str
+        +issued_by: str
+        +timestamp: datetime
+    }
+}
+
+package "Application Layer" {
+    class DeviceService {
+        +create(dto)
+        +update(id, dto)
+        +send_command(id, request)
+        +get(id)
+        +delete(id)
+        +list()
+        +get_command_history(device_id)
+    }
+}
+
+package "Domain Layer" {
+    class Device {
+        +id: str
+        +name: str
+        +type: str
+        +home_id: str
+        +serial_number: str
+        +state: dict
+        +capabilities: list
+        +update(data)
+    }
+
+    class DeviceCommandIssued {
+        +device_id: str
+        +command: dict
+    }
+
+    class CommandHistoryEntry {
+        +command_id: str
+        +device_id: str
+        +command: dict
+        +status: str
+        +issued_by: str
+        +timestamp: datetime
+    }
+}
+
+package "Infrastructure Layer" {
+    class DeviceRepository <<interface>> {
+        +save(device)
+        +delete(id)
+        +find_by_id(id)
+        +find_all()
+    }
+
+    class PostgresDeviceRepository {
+        +save(device)
+        +delete(id)
+        +find_by_id(id)
+        +find_all()
+    }
+
+    class CommandHistoryRepository <<interface>> {
+        +save(entry)
+        +find_by_device_id(device_id)
+        +find_all()
+    }
+
+    class PostgresCommandHistoryRepository {
+        +save(entry)
+        +find_by_device_id(device_id)
+        +find_all()
+    }
+
+    class MqttPublisher {
+        +publish_command(device_id, command)
+    }
+}
+
+DeviceRouter --> DeviceService
+DeviceService --> DeviceRepository
+DeviceService --> CommandHistoryRepository
+DeviceService --> MqttPublisher
+DeviceService --> Device
+DeviceService --> DeviceCommandIssued
+
+DeviceRepository <|.. PostgresDeviceRepository
+CommandHistoryRepository <|.. PostgresCommandHistoryRepository
+@enduml

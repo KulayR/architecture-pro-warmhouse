@@ -16,15 +16,24 @@ import (
 
 // SensorHandler handles sensor-related requests
 type SensorHandler struct {
-	DB                 *db.DB
-	TemperatureService *services.TemperatureService
+	DB                   *db.DB
+	TemperatureService   *services.TemperatureService
+	SensorInfoService    *services.SensorInfoService
+	SensorControlService *services.SensorControlService
 }
 
 // NewSensorHandler creates a new SensorHandler
-func NewSensorHandler(db *db.DB, temperatureService *services.TemperatureService) *SensorHandler {
+func NewSensorHandler(
+    db *db.DB,
+    temperatureService *services.TemperatureService,
+    sensorInfoService *services.SensorInfoService,
+    sensorControlService *services.SensorControlService,
+) *SensorHandler {
 	return &SensorHandler{
-		DB:                 db,
-		TemperatureService: temperatureService,
+		DB:                   db,
+		TemperatureService:   temperatureService,
+		SensorInfoService:    sensorInfoService,
+		SensorControlService: sensorControlService,
 	}
 }
 
@@ -44,9 +53,10 @@ func (h *SensorHandler) RegisterRoutes(router *gin.RouterGroup) {
 
 // GetSensors handles GET /api/v1/sensors
 func (h *SensorHandler) GetSensors(c *gin.Context) {
-	sensors, err := h.DB.GetSensors(context.Background())
+	// Получаем список сенсоров из микросервиса Sensor Info Service
+	sensors, err := h.SensorInfoService.GetAllSensors()
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to fetch sensors: %v", err)})
 		return
 	}
 
@@ -77,7 +87,7 @@ func (h *SensorHandler) GetSensorByID(c *gin.Context) {
 		return
 	}
 
-	sensor, err := h.DB.GetSensorByID(context.Background(), id)
+	sensor, err := h.SensorInfoService.GetSensorByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Sensor not found"})
 		return
@@ -136,13 +146,23 @@ func (h *SensorHandler) CreateSensor(c *gin.Context) {
 		return
 	}
 
-	sensor, err := h.DB.CreateSensor(context.Background(), sensorCreate)
+	// Формируем запрос к Sensor Control Service
+	req := &services.CreateSensorRequest{
+		Name:     sensorCreate.Name,
+		Type:     sensorCreate.Type,
+		Location: sensorCreate.Location,
+		Unit:     sensorCreate.Unit,
+		Status:   "inactive",
+	}
+
+	// Отправляем запрос через сервис
+	sensorResp, err := h.SensorControlService.CreateSensor(req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to create sensor: %v", err)})
 		return
 	}
 
-	c.JSON(http.StatusCreated, sensor)
+	c.JSON(http.StatusCreated, sensorResp)
 }
 
 // UpdateSensor handles PUT /api/v1/sensors/:id
@@ -203,11 +223,20 @@ func (h *SensorHandler) UpdateSensorValue(c *gin.Context) {
 		return
 	}
 
-	err = h.DB.UpdateSensorValue(context.Background(), id, request.Value, request.Status)
+	// Формируем запрос к Sensor Control Service
+	updateReq := &services.SensorValueUpdateRequest{
+		Value:  request.Value,
+		Status: request.Status,
+	}
+
+	// Отправляем PATCH-запрос через клиент Sensor Control Service
+	updatedSensor, err := h.SensorControlService.UpdateSensorValue(id, updateReq)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": fmt.Sprintf("failed to update sensor value: %v", err),
+		})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"message": "Sensor value updated successfully"})
+	c.JSON(http.StatusOK, updatedSensor)
 }

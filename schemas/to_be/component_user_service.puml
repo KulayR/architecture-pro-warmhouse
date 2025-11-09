@@ -1,0 +1,36 @@
+@startuml
+!include ../common/C4_Component.puml
+
+title Диаграмма компонентов — User Service
+
+Container_Boundary(userSvc, "User Service") {
+  Component(api, "User API", "REST", "CRUD пользователей, аутентификация, управление домами и доступами")
+  Component(authCore, "Auth Core", "Component", "JWT аутентификация, управление ролями и токенами")
+  Component(userManager, "User Manager", "Component", "Создание/обновление пользователей, управление ролями")
+  Component(homeManager, "Home Manager", "Component", "Создание/обновление домов, привязка пользователей к домам")
+  Component(accessControl, "Access Control Engine", "Component", "Проверка прав, ACL (кто имеет доступ к какому дому и устройствам)")
+  Component(userStore, "User Store", "PostgreSQL", "Пользователи, хеши паролей, роли, ACL, связь user-home-device")
+  Component(eventPublisher, "Event Publisher", "Component", "Публикует события (UserCreated, HomeCreated)")
+}
+
+System_Ext(apiGateway, "API Gateway", "REST API Gateway")
+System_Ext(deviceMgmt, "Device Management Service", "REST")
+System_Ext(deviceOnboarding, "Device Onboarding Service", "REST")
+System_Ext(eventBus, "Event Bus", "RabbitMQ")
+
+Rel(apiGateway, api, "REST /users, /auth, /homes")
+Rel(api, authCore, "Аутентификация / JWT")
+Rel(api, userManager, "CRUD Users")
+Rel(api, homeManager, "CRUD Homes")
+Rel(api, accessControl, "Проверка прав")
+Rel(authCore, userStore, "Читает/пишет")
+Rel(userManager, userStore, "Читает/пишет")
+Rel(homeManager, userStore, "Читает/пишет")
+Rel(accessControl, userStore, "Читает ACL")
+
+Rel(eventPublisher, eventBus, "UserCreated, HomeCreated")
+Rel(userManager, eventPublisher, "Публикует события")
+
+Rel(deviceMgmt, userSvc, "Проверка прав на управление устройствами", "REST")
+Rel(deviceOnboarding, userSvc, "Проверка прав на добавление устройств", "REST")
+@enduml

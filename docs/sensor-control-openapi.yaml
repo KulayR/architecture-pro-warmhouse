@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: Sensor Control Service
+  version: 1.0.0
+  description: |
+    Микросервис управления сенсорами умного дома.
+
+    Позволяет:
+      - Проверять состояние сервиса (`GET /health`)
+      - Создавать новые сенсоры (`POST /sensors`)
+      - Обновлять значения и статусы сенсоров (`PATCH /sensors/{sensor_id}/value`)
+
+servers:
+  - url: http://localhost:8083
+
+tags:
+  - name: Health
+    description: Проверка состояния микросервиса Sensor Control Service.
+  - name: Sensors
+    description: Методы для создания и обновления данных сенсоров.
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Проверка состояния сервиса
+      description: Возвращает статус работы микросервиса для проверки его доступности.
+      responses:
+        "200":
+          description: Сервис работает исправно
+          content:
+            application/json:
+              example:
+                status: ok
+                service: sensor-control
+
+  /sensors:
+    post:
+      tags:
+        - Sensors
+      summary: Создание нового сенсора
+      description: |
+        Добавляет новый сенсор в базу данных.
+        Обязательные поля: `name` и `type`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorCreate'
+            example:
+              name: Living Room Temperature
+              type: temperature
+              location: Living Room
+              unit: °C
+      responses:
+        "201":
+          description: Сенсор успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorResponse'
+              example:
+                id: 1
+                name: Living Room Temperature
+                type: temperature
+                location: Living Room
+                unit: °C
+                value: null
+                status: inactive
+        "400":
+          description: Ошибка при создании сенсора
+          content:
+            application/json:
+              example:
+                detail: "Error creating sensor: invalid input data"
+
+  /sensors/{sensor_id}/value:
+    patch:
+      tags:
+        - Sensors
+      summary: Обновление значения или статуса сенсора
+      description: |
+        Обновляет текущее значение (`value`) и/или статус (`status`) существующего сенсора.  
+        Можно передать одно или оба поля.
+      parameters:
+        - name: sensor_id
+          in: path
+          required: true
+          description: Идентификатор сенсора
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorUpdateValue'
+            example:
+              value: 23.5
+              status: active
+      responses:
+        "200":
+          description: Значение сенсора успешно обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorResponse'
+              example:
+                id: 1
+                name: Living Room Temperature
+                type: temperature
+                location: Living Room
+                unit: °C
+                value: 23.5
+                status: active
+        "404":
+          description: Сенсор не найден
+          content:
+            application/json:
+              example:
+                detail: Sensor not found
+
+components:
+  schemas:
+    SensorCreate:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          example: Living Room Temperature
+        type:
+          type: string
+          example: temperature
+        location:
+          type: string
+          example: Living Room
+        unit:
+          type: string
+          example: °C
+        value:
+          type: number
+          nullable: true
+          example: null
+        status:
+          type: string
+          example: inactive
+
+    SensorUpdateValue:
+      type: object
+      properties:
+        value:
+          type: number
+          example: 23.4
+        status:
+          type: string
+          example: active
+
+    SensorResponse:
+      allOf:
+        - $ref: '#/components/schemas/SensorCreate'
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 1
