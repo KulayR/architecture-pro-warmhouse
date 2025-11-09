@@ -1,0 +1,75 @@
+@startuml
+!define Table(name,desc) class name
+
+Table(User,"Пользователи") {
+  +user_id : UUID [PK]
+  name : VARCHAR
+  email : VARCHAR
+  role : VARCHAR
+}
+
+Table(Home,"Дома") {
+  +home_id : UUID [PK]
+  name : VARCHAR
+  address : VARCHAR
+}
+
+Table(HomeUser,"Связка пользователь-дом") {
+  +id : UUID [PK]
+  user_id : UUID [FK]
+  home_id : UUID [FK]
+  role : VARCHAR
+}
+
+Table(Device,"Устройства") {
+  +device_id : UUID [PK]
+  name : VARCHAR
+  type : VARCHAR
+  status : VARCHAR
+  serial_number : VARCHAR
+  home_id : UUID [FK]
+  onboarding_token : VARCHAR
+}
+
+Table(DeviceCapability,"Возможности") {
+  +id : UUID [PK]
+  device_id : UUID [FK]
+  capability_type : VARCHAR
+}
+
+Table(DeviceTelemetry,"Телеметрия") {
+  +telemetry_id : UUID [PK]
+  device_id : UUID [FK]
+  type : VARCHAR
+  value : VARCHAR
+  timestamp : TIMESTAMP
+}
+
+Table(DeviceCommand,"Команды") {
+  +command_id : UUID [PK]
+  device_id : UUID [FK]
+  command_type : VARCHAR
+  params : JSON
+  issued_by : UUID [FK -> User.user_id]
+  timestamp : TIMESTAMP
+}
+
+Table(DeviceEvent,"События") {
+  +event_id : UUID [PK]
+  device_id : UUID [FK]
+  event_type : VARCHAR
+  payload : JSON
+  timestamp : TIMESTAMP
+}
+
+' Связи
+User ||--o{ HomeUser : ""
+Home ||--o{ HomeUser : ""
+Home ||--o{ Device : ""
+Device ||--o{ DeviceTelemetry : ""
+Device ||--o{ DeviceCommand : ""
+Device ||--o{ DeviceCapability : ""
+Device ||--o{ DeviceEvent : ""
+User ||--o{ DeviceCommand : "issued_by"
+
+@enduml

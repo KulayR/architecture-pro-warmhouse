@@ -1,0 +1,49 @@
+@startuml
+!include ../common/C4_Container.puml
+
+title Диаграмма контейнеров системы "Теплый дом"
+
+Person(user, "Пользователь", "Управляет устройствами, проверяет температуру")
+Person(admin, "Администратор", "Управляет пользователями, домами, устройствами")
+
+System_Boundary(smartHome, "Система теплый дом") {
+
+  Container(webApp, "UI (Web)", "React", "Интерфейс пользователя")
+  Container(apiGateway, "API Gateway", "REST", "Единая точка входа")
+
+  Container(userService, "User Service", "REST", "Пользователи, роли, дома, доступы")
+  Container(deviceMgmt, "Device Management Service", "REST", "Управление устройствами, команды, статусы")
+  Container(deviceMonitoring, "Device Monitoring Service", "REST", "Сбор и выдача данных, история состояний")
+  Container(deviceOnboarding, "Device Onboarding Service", "REST", "Подключение и валидация устройств")
+
+  Container(eventBus, "Event Bus", "RabbitMQ", "События и команды")
+  Container(mqttBroker, "MQTT Broker", "MQTT", "Связь с устройствами")
+}
+
+System_Ext(device, "Устройства IoT", "Устройства (температура, свет, ворота и т.д.)")
+
+Rel(user, webApp, "Использует")
+Rel(admin, webApp, "Администрирует")
+
+Rel(webApp, apiGateway, "REST")
+Rel(apiGateway, userService, "Аутентификация, управление домами")
+Rel(apiGateway, deviceMgmt, "Команды, конфигурация устройств")
+Rel(apiGateway, deviceMonitoring, "Запрос данных и истории")
+Rel(apiGateway, deviceOnboarding, "Добавление устройств")
+
+Rel(deviceOnboarding, deviceMgmt, "Регистрация устройства")
+
+Rel(deviceMgmt, eventBus, "Публикует команды")
+Rel(deviceMonitoring, eventBus, "Публикует телеметрию и события")
+
+Rel(eventBus, deviceMgmt, "События состояния устройств")
+Rel(eventBus, deviceMonitoring, "Телеметрия")
+
+Rel(device, mqttBroker, "MQTT телеметрия / команды")
+Rel(mqttBroker, eventBus, "Перекидывает сообщения устройств")
+
+Rel(deviceMgmt, mqttBroker, "Отправка команд на устройства")
+Rel(deviceMonitoring, mqttBroker, "Получение данных")
+Rel(deviceOnboarding, mqttBroker, "Процесс подключения (pairing)")
+
+@enduml

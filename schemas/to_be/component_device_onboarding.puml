@@ -1,0 +1,24 @@
+@startuml
+!include ../common/C4_Component.puml
+
+title Диаграмма компонентов микросервиса подключения новых устройств
+
+Container_Boundary(onboarding, "Device Onboarding Service") {
+  Component(onboardingAPI, "Onboarding API", "REST", "Регистрация новых устройств пользователем")
+  Component(tokenService, "Pairing Token Service", "Component", "Выдача и проверка pairing-кодов/QR")
+  Component(deviceVerifier, "Device Verifier", "Component", "Проверка устройства при подключении")
+  Component(eventPublisher, "Event Publisher", "Component", "Публикует DeviceRegistered")
+}
+
+System_Ext(deviceMgmt, "Device Management Service", "REST", "Создаёт устройство")
+System_Ext(mqtt, "MQTT Broker", "MQTT", "Первичная авторизация устройства")
+System_Ext(eventBus, "Event Bus", "RabbitMQ", "События системы")
+
+Rel(onboardingAPI, tokenService, "Создание pairing token")
+Rel(tokenService, mqtt, "Валидация токена")
+Rel(deviceVerifier, mqtt, "Устройство сообщает свою идентификацию")
+Rel(deviceVerifier, tokenService, "Проверка pairing token")
+Rel(deviceVerifier, deviceMgmt, "Создаёт устройство")
+Rel(eventPublisher, eventBus, "DeviceRegistered")
+Rel(deviceVerifier, eventPublisher, "DeviceVerified")
+@enduml
